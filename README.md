@@ -191,4 +191,4 @@ Remove a block to remove that person's access.
 - The 5-attempt login lock applies per browser session only, so use long, unique passwords.
 - Free Supabase projects can pause when unused; restore them in the Supabase dashboard.
 - Keep your own backups (download reports regularly).
-- A Gemini feature could be added later; nothing here depends on it.# website-developer
+- A Gemini feature could be added later; nothing here depends on it.
