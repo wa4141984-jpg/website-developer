@@ -40,19 +40,43 @@ def read_secret(key):
         return None
 
 
+def valid_users():
+    """Accounts from Secrets that are written in the correct format."""
+    try:
+        return {name.lower(): dict(account) for name, account in read_secret("users").items()
+                if "$" in str(account.get("password_hash", ""))}
+    except (AttributeError, TypeError):
+        return {}
+
+
+def setup_page():
+    st.info("One setup step left. This is not an error: you need to create your admin account.")
+    if read_secret("users") or read_secret("admin") or read_secret("password_hash"):
+        st.error("Your Secrets contain account details in the wrong format. "
+                 "Replace those lines with the block created below.")
+    password = st.text_input("1. Type a new admin password (10 or more characters), then press Enter",
+                             type="password")
+    if not password:
+        return
+    if len(password) < 10:
+        st.error("Use at least 10 characters.")
+        return
+    st.write("2. Copy this whole block (use the copy icon at its top right).")
+    st.code(f'[users.admin]\npassword_hash = "{hash_password(password)}"\nrole = "admin"',
+            language="toml")
+    st.write("3. In Streamlit Cloud, open **Manage app > ⋮ > Settings > Secrets**. Paste the block "
+             "**at the bottom**, below your SUPABASE lines, and click **Save changes**.")
+    st.write("4. Wait one minute, reload this page, and log in with username **admin** "
+             "and the password you typed.")
+
+
 def login_page():
     st.title("🎓 University Student Attendance Management System")
-    users = read_secret("users")
+    users = valid_users()
     _, middle, _ = st.columns([1, 2, 1])
     with middle:
         if not users:
-            st.warning("First-time setup: no staff accounts exist yet. Create a password "
-                       "hash here, then add it to your Streamlit Secrets (see README).")
-            new = st.text_input("Choose a strong password", type="password")
-            if new and len(new) < 10:
-                st.error("Use at least 10 characters.")
-            elif new:
-                st.code(hash_password(new), language=None)
+            setup_page()
             return
         with st.form("login"):
             username = st.text_input("Username or email").strip().lower()
@@ -505,8 +529,7 @@ def reports_page():
 def main():
     if "user" in st.session_state and time.time() - st.session_state.seen > TIMEOUT:
         st.session_state.clear()
-    users = read_secret("users") or {}
-    if st.session_state.get("user") not in [k.lower() for k in users]:
+    if st.session_state.get("user") not in valid_users():
         login_page()
         return
     st.session_state.seen = time.time()
